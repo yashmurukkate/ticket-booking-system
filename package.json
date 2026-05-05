@@ -1,0 +1,14 @@
+{
+  "name": "customer-support-ticket",
+  "version": "1.0.0",
+  "description": "Customer Support Ticketing System - Microservices Architecture",
+  "scripts": {
+    "setup": "npm --prefix api-gateway install && npm --prefix services/user-service install && npm --prefix services/ticket-service install && npm --prefix services/notification-service install && npm --prefix frontend install",
+    "dev": "concurrently --kill-others-on-fail -p \"{name}\" -n \"Gateway,UserSvc,TicketSvc,NotifSvc,Frontend\" -c \"cyan.bold,green.bold,yellow.bold,magenta.bold,blue.bold\" \"npm --prefix api-gateway run dev\" \"npm --prefix services/user-service run dev\" \"npm --prefix services/ticket-service run dev\" \"npm --prefix services/notification-service run dev\" \"npm --prefix frontend run dev\"",
+    "dev:backend": "concurrently -p \"{name}\" -n \"Gateway,UserSvc,TicketSvc,NotifSvc\" -c \"cyan.bold,green.bold,yellow.bold,magenta.bold\" \"npm --prefix api-gateway run dev\" \"npm --prefix services/user-service run dev\" \"npm --prefix services/ticket-service run dev\" \"npm --prefix services/notification-service run dev\"",
+    "seed": "node services/user-service/src/seed.js && node services/ticket-service/src/seed.js"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

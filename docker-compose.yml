@@ -1,0 +1,130 @@
+version: '3.9'
+
+services:
+  # --- Infrastructure ---
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - support-net
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    restart: unless-stopped
+    ports:
+      - '5672:5672'
+      - '15672:15672' # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - support-net
+    healthcheck:
+      test: [ 'CMD', 'rabbitmq-diagnostics', 'status' ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # --- Microservices ---
+  user-service:
+    build: ./services/user-service
+    container_name: user-service
+    restart: unless-stopped
+    ports:
+      - '4001:4001'
+    environment:
+      PORT: 4001
+      MONGODB_URI: mongodb://mongo:27017/userdb
+      JWT_SECRET: supersecretjwtkey
+    depends_on:
+      - mongo
+    networks:
+      - support-net
+
+  ticket-service:
+    build: ./services/ticket-service
+    container_name: ticket-service
+    restart: unless-stopped
+    ports:
+      - '4002:4002'
+    environment:
+      PORT: 4002
+      MONGODB_URI: mongodb://mongo:27017/ticketdb
+      JWT_SECRET: supersecretjwtkey
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+    volumes:
+      - ticket_uploads:/app/uploads
+    networks:
+      - support-net
+
+  notification-service:
+    build: ./services/notification-service
+    container_name: notification-service
+    restart: unless-stopped
+    ports:
+      - '4003:4003'
+    environment:
+      PORT: 4003
+      MONGODB_URI: mongodb://mongo:27017/notificationdb
+      JWT_SECRET: supersecretjwtkey
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+    networks:
+      - support-net
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    restart: unless-stopped
+    ports:
+      - '4000:4000'
+    environment:
+      PORT: 4000
+      JWT_SECRET: supersecretjwtkey
+      FRONTEND_URL: http://localhost:3000
+      USER_SERVICE_URL: http://user-service:4001
+      TICKET_SERVICE_URL: http://ticket-service:4002
+      NOTIFICATION_SERVICE_URL: http://notification-service:4003
+    depends_on:
+      - user-service
+      - ticket-service
+      - notification-service
+    networks:
+      - support-net
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    restart: unless-stopped
+    ports:
+      - '3000:80'
+    depends_on:
+      - api-gateway
+    networks:
+      - support-net
+
+volumes:
+  mongo_data:
+  rabbitmq_data:
+  ticket_uploads:
+
+networks:
+  support-net:
+    driver: bridge

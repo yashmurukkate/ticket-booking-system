@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+*/node_modules/
+**/node_modules/
+
+# Environment files
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# Uploads (runtime generated files)
+services/ticket-service/uploads/
+
+# Build output
+frontend/dist/
+frontend/.vite/
+
+# Legacy helper scripts
+start-all.ps1
+install-all.bat
+
+# Logs
+*.log
+npm-debug.log*
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# Docker volumes (local)
+mongo_data/
+rabbitmq_data/
